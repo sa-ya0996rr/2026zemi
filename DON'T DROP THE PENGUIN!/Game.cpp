@@ -142,7 +142,6 @@ void Game::Update()
         }
         break;
     }
-
     case SCENE_CHANCE_MISS:
         // MISS画面から次のターンへ
         if ((enter && !previousEnter) ||
@@ -206,7 +205,6 @@ void Game::HandleTitle()
             menuSelect = i;
         }
     }
-
     bool decide = enterClick;
 
     if (mouseClick)
@@ -236,7 +234,6 @@ void Game::HandleTitle()
         }
     }
 }
-
 // CPU難易度選択
 void Game::HandleMode()
 {
@@ -271,7 +268,6 @@ void Game::HandleMode()
     }
 
     bool decide = enterClick;
-
     if (mouseClick)
     {
         int top = 350 + menuSelect * 60;
@@ -303,7 +299,6 @@ void Game::HandleMode()
         menuSelect = 0;
     }
 }
-
 // ゲーム中
 void Game::HandlePlay()
 {
@@ -335,7 +330,6 @@ void Game::HandlePlay()
         int power = cpu.RollPower(cpuDifficulty);
 
         ice.ApplyDamage(tile, power);
-
         // 危険な最後の一列か判定
         if (CheckUnsafeLastLine())
         {
@@ -377,7 +371,6 @@ void Game::HandlePlay()
 
         charge.Start(false);
     }
-
     // チャージ中
     if (charge.IsRunning())
     {
@@ -411,7 +404,6 @@ void Game::HandlePlay()
         }
     }
 }
-
 // 通常氷のチャージ結果
 void Game::HandleChargeResult(int power, bool perfect)
 {
@@ -443,7 +435,6 @@ void Game::HandleChargeResult(int power, bool perfect)
 
     pendingTile = -1;
 }
-
 // チャンス氷のチャージ結果
 void Game::HandleChanceResult(int gauge)
 {
@@ -473,7 +464,6 @@ void Game::HandleChanceResult(int gauge)
         pendingTile = -1;
         return;
     }
-
     // 95%以上ならYES / NOの選択画面へ
     if (gauge >= 950)
     {
@@ -499,7 +489,6 @@ void Game::CheckGameOver()
         scene = SCENE_GAMEOVER;
     }
 }
-
 // 描画
 void Game::Draw()
 {
@@ -516,6 +505,39 @@ void Game::Draw()
         scene == SCENE_CHANCE_MISS)
     {
         window.DrawBackground();
+
+        // 試合画面だけ背景にぼかしを重ねる
+        // ぼかし画像は初回だけ読み込み・加工する
+        static int blurredBackgroundHandle = -1;
+        static bool blurLoaded = false;
+
+        if (!blurLoaded)
+        {
+            blurredBackgroundHandle = LoadGraph(_T("images/background.png"));
+
+            if (blurredBackgroundHandle != -1)
+            {
+                // ガウスぼかし：数値を大きくすると強くぼける
+                GraphFilter(
+                    blurredBackgroundHandle,
+                    DX_GRAPH_FILTER_GAUSS,
+                    16,
+                    700
+                );
+            }
+
+            blurLoaded = true;
+        }
+        if (blurredBackgroundHandle != -1)
+        {
+            // ぼかした背景を画面全体に描画（氷やペンギンはこの後くっきり描画）
+            DrawExtendGraph(
+                0, 0,
+                1000, 800,
+                blurredBackgroundHandle,
+                TRUE
+            );
+        }
 
         ice.Draw(charge.IsRunning() ? pendingTile : -1);
 
