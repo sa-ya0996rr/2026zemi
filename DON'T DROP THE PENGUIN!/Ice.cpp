@@ -335,34 +335,34 @@ bool Ice::HasChanceIce() const
 
 
 // ƒ`ƒƒƒ“ƒX•X‚ğƒ‰ƒ“ƒ_ƒ€‚É¶¬
-void Ice::SpawnChanceIce()
-{
-    if (HasChanceIce())
-    {
-        return;
-    }
-
-    int candidates[TILE_COUNT];
-    int candidateCount = 0;
-
-    for (int i = 0; i < TILE_COUNT; i++)
-    {
-        if (tiles[i].exists)
-        {
-            candidates[candidateCount] = i;
-            candidateCount++;
-        }
-    }
-
-    if (candidateCount == 0)
-    {
-        return;
-    }
-
-    int selected = candidates[rand() % candidateCount];
-
-    tiles[selected].chance = true;
-}
+//void Ice::SpawnChanceIce()
+//{
+//    if (HasChanceIce())
+//    {
+//        return;
+//    }
+//
+//    int candidates[TILE_COUNT];
+//    int candidateCount = 0;
+//
+//    for (int i = 0; i < TILE_COUNT; i++)
+//    {
+//        if (tiles[i].exists)
+//        {
+//            candidates[candidateCount] = i;
+//            candidateCount++;
+//        }
+//    }
+//
+//    if (candidateCount == 0)
+//    {
+//        return;
+//    }
+//
+//    int selected = candidates[rand() % candidateCount];
+//
+//    tiles[selected].chance = true;
+//}
 
 
 // •X‚Ì—ñ”Ô†

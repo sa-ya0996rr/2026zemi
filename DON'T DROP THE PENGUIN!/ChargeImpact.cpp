@@ -367,9 +367,9 @@ ChargeImpact()
 // fastがtrueの場合は高速モード、falseの場合は通常モード
 void ChargeImpact::Start(bool fast)
 {
-    running = true;          // ゲージを動作状態にする
-    fastMode = fast;         // モードを保存する
-    startTime = GetNowCount(); // 現在の時間を開始時刻として記録する
+    running = true;             // ゲージを動作状態にする
+    fastMode = fast;            // モードを保存する
+    startTime = GetNowCount();  // 現在の時間を開始時刻として記録する
 
     // モードに応じてゲージの速度を設定する
     speed = fast ? 3 : 2;

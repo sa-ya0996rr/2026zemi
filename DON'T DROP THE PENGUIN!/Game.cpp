@@ -400,7 +400,7 @@ void Game::HandlePlay()
             !ice.HasChanceIce() &&
             GetRand(99) < 20)
         {
-            ice.SpawnChanceIce();
+            //ice.SpawnChanceIce();
         }
     }
 }
