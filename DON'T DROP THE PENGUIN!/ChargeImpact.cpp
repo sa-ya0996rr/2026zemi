@@ -1,13 +1,14 @@
 ﻿#include "ChargeImpact.h"
 #include "DxLib.h"
-#include <tchar.h>
 
 // コンストラクタ
 // メンバ変数の初期値を設定する
 ChargeImpact::ChargeImpact()
     : running(false),   // ゲージが動作中かどうか（初期状態は停止）
     fastMode(false),    // 高速モードかどうか（初期状態は通常）
+    paused(false),
     startTime(0),       // ゲージ開始時刻
+    pauseStartTime(0),
     speed(1)            // ゲージの速度
 {}
 /*
@@ -369,7 +370,10 @@ void ChargeImpact::Start(bool fast)
 {
     running = true;             // ゲージを動作状態にする
     fastMode = fast;            // モードを保存する
+    paused = false;
+
     startTime = GetNowCount();  // 現在の時間を開始時刻として記録する
+    pauseStartTime = 0;
 
     // モードに応じてゲージの速度を設定する
     speed = fast ? 3 : 2;
@@ -390,9 +394,14 @@ int ChargeImpact::GetGauge() const
         return 0;
     }
 
+    // ポーズ中なら停止した時刻を使う
+    int currentTime = paused
+        ? pauseStartTime
+        : GetNowCount();
+
     // 開始時刻からの経過時間を計算する
     // speedを掛けることでゲージの動く速さを調整する
-    int elapsed = (GetNowCount() - startTime) * speed;
+    int elapsed = (currentTime - startTime) * speed;
 
     // 2000を周期としてゲージの動きを繰り返す
     int phase = elapsed % 2000;
@@ -413,6 +422,11 @@ int ChargeImpact::StopGauge()
         return 0;
     }
 
+    // ポーズ中なら停止した時刻を使う
+    int currentTime = paused
+        ? pauseStartTime
+        : GetNowCount();
+
     // 現在までの経過時間を計算する
     int elapsed = (GetNowCount() - startTime) * speed;
 
@@ -427,6 +441,7 @@ int ChargeImpact::StopGauge()
 
     // ゲージの動作を停止する
     running = false;
+    paused = false;
 
     // 停止した時点のゲージ値を返す
     return gauge;
@@ -464,6 +479,39 @@ int ChargeImpact::Stop()
 int ChargeImpact::GetSpeed() const
 {
     return speed;
+}
+
+// チャージを一時停止する
+void ChargeImpact::Pause()
+{
+    if (running && !paused)
+    {
+        pauseStartTime = GetNowCount();
+        paused = true;
+    }
+}
+
+// チャージを再開する
+void ChargeImpact::Resume()
+{
+    if (running && paused)
+    {
+        int pauseDuration = GetNowCount() - pauseStartTime;
+
+        startTime += pauseDuration;
+        paused = false;
+        pauseStartTime = 0;
+    }
+}
+
+// チャージを完全にリセットする
+void ChargeImpact::Cancel()
+{
+    running = false;
+    paused = false;
+
+    startTime = 0;
+    pauseStartTime = 0;
 }
 
 /*

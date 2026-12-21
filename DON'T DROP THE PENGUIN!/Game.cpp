@@ -9,6 +9,7 @@ Game::Game()
     cpuDifficulty(1),
     currentPlayer(0),
     menuSelect(0),
+    pauseMenuSelect(0),
     winner(-1),
     turn(0),
     cpuTurn(false),
@@ -19,10 +20,12 @@ Game::Game()
     previousDown(0),
     previousSpace(0),
     previousMouse(0),
+    previousP(0),
     mouseX(0),
     mouseY(0),
     backgroundHandle(-1)
-{}
+{
+}
 
 // 終了処理
 Game::~Game()
@@ -53,7 +56,26 @@ void Game::StartMatch()
 {
     ice.Init();
 
-    penguins[0].SetPosition(18);
+    // チャージ状態をリセット
+    charge.Cancel();
+
+    // エフェクトもリセット
+    effect.Reset();
+
+    // 通常の開始位置
+    int startTile = 18;
+
+    // CPU戦かつHARDの場合だけランダムにする
+    if (mode == 1 && cpuDifficulty == 2)
+    {
+        do
+        {
+            startTile = GetRand(TILE_COUNT - 1);
+
+        } while (!ice.IsTilePresent(startTile));
+    }
+
+    penguins[0].SetPosition(startTile);
 
     players[0].Reset();
     players[1].Reset();
@@ -65,6 +87,8 @@ void Game::StartMatch()
     pendingChance = false;
     pendingTile = -1;
 
+    pauseMenuSelect = 0;
+
     scene = SCENE_PLAY;
 }
 
@@ -75,8 +99,26 @@ void Game::Update()
     int up = CheckHitKey(KEY_INPUT_UP);
     int down = CheckHitKey(KEY_INPUT_DOWN);
     int space = CheckHitKey(KEY_INPUT_SPACE);
+    int p = CheckHitKey(KEY_INPUT_P);
 
     int mouse = (GetMouseInput() & MOUSE_INPUT_LEFT) != 0;
+
+    // プレイヤーのターン中にPキーでポーズ
+    // CPUのターンではポーズできない
+    if (scene == SCENE_PLAY &&
+        !(mode == 1 && currentPlayer == 1) &&
+        p && !previousP)
+    {
+        scene = SCENE_PAUSE;
+
+        pauseMenuSelect = 0;
+
+        // チャージ中ならゲージも停止
+        charge.Pause();
+
+        // エフェクトも停止
+        effect.Pause();
+    }
 
     switch (scene)
     {
@@ -92,30 +134,29 @@ void Game::Update()
         HandlePlay();
         break;
 
+    case SCENE_PAUSE:
+        HandlePause();
+        break;
+
     case SCENE_CHANCE_CHOICE:
     {
         int mx, my;
         GetMousePoint(&mx, &my);
 
-        // EnterキーはYES
         if (enter && !previousEnter)
         {
-            // スキップ札を獲得
             players[currentPlayer].SetTicket(true);
 
             pendingChance = false;
             pendingTile = -1;
 
-            // YESなのでターン交代
             currentPlayer = 1 - currentPlayer;
             turn++;
 
             scene = SCENE_PLAY;
         }
-        // マウスクリック
         else if (mouse && !previousMouse)
         {
-            // 左側をクリック：YES
             if (mx < 500)
             {
                 players[currentPlayer].SetTicket(true);
@@ -128,22 +169,19 @@ void Game::Update()
 
                 scene = SCENE_PLAY;
             }
-            // 右側をクリック：NO
             else
             {
-                // スキップ札は獲得しない
                 pendingChance = false;
                 pendingTile = -1;
 
-                // ターン交代しない
-                // 同じプレイヤーが通常の氷を壊す
                 scene = SCENE_PLAY;
             }
         }
+
         break;
     }
+
     case SCENE_CHANCE_MISS:
-        // MISS画面から次のターンへ
         if ((enter && !previousEnter) ||
             (mouse && !previousMouse))
         {
@@ -171,6 +209,7 @@ void Game::Update()
     previousDown = down;
     previousSpace = space;
     previousMouse = mouse;
+    previousP = p;
 }
 
 // タイトル画面
@@ -205,6 +244,7 @@ void Game::HandleTitle()
             menuSelect = i;
         }
     }
+
     bool decide = enterClick;
 
     if (mouseClick)
@@ -234,6 +274,7 @@ void Game::HandleTitle()
         }
     }
 }
+
 // CPU難易度選択
 void Game::HandleMode()
 {
@@ -268,6 +309,7 @@ void Game::HandleMode()
     }
 
     bool decide = enterClick;
+
     if (mouseClick)
     {
         int top = 350 + menuSelect * 60;
@@ -299,6 +341,7 @@ void Game::HandleMode()
         menuSelect = 0;
     }
 }
+
 // ゲーム中
 void Game::HandlePlay()
 {
@@ -330,7 +373,7 @@ void Game::HandlePlay()
         int power = cpu.RollPower(cpuDifficulty);
 
         ice.ApplyDamage(tile, power);
-        // 危険な最後の一列か判定
+
         if (CheckUnsafeLastLine())
         {
             return;
@@ -371,12 +414,12 @@ void Game::HandlePlay()
 
         charge.Start(false);
     }
+
     // チャージ中
     if (charge.IsRunning())
     {
         if (CheckHitKey(KEY_INPUT_SPACE) && !previousSpace)
         {
-            // チャンス氷の場合
             if (pendingTile >= 0 &&
                 ice.IsChance(pendingTile))
             {
@@ -384,7 +427,6 @@ void Game::HandlePlay()
 
                 HandleChanceResult(gauge);
             }
-            // 通常氷の場合
             else
             {
                 int power = charge.Stop();
@@ -400,10 +442,91 @@ void Game::HandlePlay()
             !ice.HasChanceIce() &&
             GetRand(99) < 20)
         {
-            //ice.SpawnChanceIce();
+            // ice.SpawnChanceIce();
         }
     }
 }
+
+// ポーズ画面
+void Game::HandlePause()
+{
+    int mx, my;
+    GetMousePoint(&mx, &my);
+
+    int mouse = (GetMouseInput() & MOUSE_INPUT_LEFT) != 0;
+
+    bool mouseClick = mouse && !previousMouse;
+    bool enterClick = CheckHitKey(KEY_INPUT_RETURN) && !previousEnter;
+
+    // 上下キーで選択
+    if (CheckHitKey(KEY_INPUT_UP) && !previousUp)
+    {
+        pauseMenuSelect = (pauseMenuSelect + 2) % 3;
+    }
+
+    if (CheckHitKey(KEY_INPUT_DOWN) && !previousDown)
+    {
+        pauseMenuSelect = (pauseMenuSelect + 1) % 3;
+    }
+
+    // マウス位置で選択
+    for (int i = 0; i < 3; i++)
+    {
+        int top = 350 + i * 60;
+        int bottom = 395 + i * 60;
+
+        if (mx >= 350 && mx <= 650 &&
+            my >= top && my <= bottom)
+        {
+            pauseMenuSelect = i;
+        }
+    }
+
+    bool decide = enterClick;
+
+    // マウスクリックで決定
+    if (mouseClick)
+    {
+        int top = 350 + pauseMenuSelect * 60;
+        int bottom = 395 + pauseMenuSelect * 60;
+
+        if (mx >= 350 && mx <= 650 &&
+            my >= top && my <= bottom)
+        {
+            decide = true;
+        }
+    }
+
+    if (!decide)
+    {
+        return;
+    }
+
+    // 続ける
+    if (pauseMenuSelect == 0)
+    {
+        charge.Resume();
+        effect.Resume();
+
+        scene = SCENE_PLAY;
+    }
+    // リスタート
+    else if (pauseMenuSelect == 1)
+    {
+        StartMatch();
+    }
+    // タイトル
+    else
+    {
+        charge.Cancel();
+        effect.Reset();
+
+        scene = SCENE_TITLE;
+        menuSelect = 0;
+        pauseMenuSelect = 0;
+    }
+}
+
 // 通常氷のチャージ結果
 void Game::HandleChargeResult(int power, bool perfect)
 {
@@ -414,7 +537,6 @@ void Game::HandleChargeResult(int power, bool perfect)
 
     ice.ApplyDamage(pendingTile, power);
 
-    // 危険な最後の一列か判定
     if (CheckUnsafeLastLine())
     {
         pendingTile = -1;
@@ -435,6 +557,7 @@ void Game::HandleChargeResult(int power, bool perfect)
 
     pendingTile = -1;
 }
+
 // チャンス氷のチャージ結果
 void Game::HandleChanceResult(int gauge)
 {
@@ -443,10 +566,8 @@ void Game::HandleChanceResult(int gauge)
         return;
     }
 
-    // チャンス氷を消す
     ice.RemoveTile(pendingTile);
 
-    // 危険な最後の一列か判定
     if (CheckUnsafeLastLine())
     {
         pendingTile = -1;
@@ -464,14 +585,13 @@ void Game::HandleChanceResult(int gauge)
         pendingTile = -1;
         return;
     }
-    // 95%以上ならYES / NOの選択画面へ
+
     if (gauge >= 950)
     {
         pendingChance = true;
 
         scene = SCENE_CHANCE_CHOICE;
     }
-    // 95%未満ならMISS
     else
     {
         pendingChance = true;
@@ -489,6 +609,7 @@ void Game::CheckGameOver()
         scene = SCENE_GAMEOVER;
     }
 }
+
 // 描画
 void Game::Draw()
 {
@@ -501,13 +622,12 @@ void Game::Draw()
         window.DrawMode(menuSelect);
     }
     else if (scene == SCENE_PLAY ||
+        scene == SCENE_PAUSE ||
         scene == SCENE_CHANCE_CHOICE ||
         scene == SCENE_CHANCE_MISS)
     {
         window.DrawBackground();
 
-        // 試合画面だけ背景にぼかしを重ねる
-        // ぼかし画像は初回だけ読み込み・加工する
         static int blurredBackgroundHandle = -1;
         static bool blurLoaded = false;
 
@@ -517,7 +637,6 @@ void Game::Draw()
 
             if (blurredBackgroundHandle != -1)
             {
-                // ガウスぼかし：数値を大きくすると強くぼける
                 GraphFilter(
                     blurredBackgroundHandle,
                     DX_GRAPH_FILTER_GAUSS,
@@ -528,9 +647,9 @@ void Game::Draw()
 
             blurLoaded = true;
         }
+
         if (blurredBackgroundHandle != -1)
         {
-            // ぼかした背景を画面全体に描画（氷やペンギンはこの後くっきり描画）
             DrawExtendGraph(
                 0, 0,
                 1000, 800,
@@ -541,7 +660,6 @@ void Game::Draw()
 
         ice.Draw(charge.IsRunning() ? pendingTile : -1);
 
-        // ペンギン描画
         penguins[0].Draw(ice, 0);
 
         window.DrawPlay(
@@ -561,14 +679,99 @@ void Game::Draw()
         {
             window.DrawChanceMiss();
         }
+
+        // ポーズ画面
+        if (scene == SCENE_PAUSE)
+        {
+            int white = GetColor(255, 255, 255);
+            int black = GetColor(0, 0, 0);
+            int yellow = GetColor(255, 220, 0);
+            int gray = GetColor(100, 100, 100);
+
+            // 画面全体を暗くする
+            SetDrawBlendMode(DX_BLENDMODE_ALPHA, 180);
+            DrawBox(
+                0, 0,
+                1000, 800,
+                black,
+                TRUE
+            );
+            SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+
+            // ポーズ画面のパネル
+            DrawBox(
+                300, 230,
+                700, 570,
+                gray,
+                TRUE
+            );
+
+            DrawBox(
+                300, 230,
+                700, 570,
+                white,
+                FALSE
+            );
+
+            // タイトル
+            SetFontSize(40);
+            DrawString(
+                435, 260,
+                _T("PAUSE"),
+                white
+            );
+
+            // メニュー
+            const TCHAR* pauseItems[3] =
+            {
+                _T("続ける"),
+                _T("リスタート"),
+                _T("タイトル")
+            };
+
+            SetFontSize(28);
+
+            for (int i = 0; i < 3; i++)
+            {
+                int top = 350 + i * 60;
+                int bottom = 395 + i * 60;
+
+                int color = (i == pauseMenuSelect)
+                    ? yellow
+                    : white;
+
+                if (i == pauseMenuSelect)
+                {
+                    DrawBox(
+                        350, top,
+                        650, bottom,
+                        GetColor(60, 60, 60),
+                        TRUE
+                    );
+                }
+
+                int textWidth = GetDrawStringWidth(
+                    pauseItems[i],
+                    _tcslen(pauseItems[i])
+                );
+
+                DrawString(
+                    500 - textWidth / 2,
+                    top + 5,
+                    pauseItems[i],
+                    color
+                );
+            }
+        }
     }
     else
     {
-        window.DrawGameOver(winner);
+        window.DrawGameOver(winner, mode);
     }
 
     effect.Draw();
 }
+
 // 危険な最後の一列を判定
 bool Game::CheckUnsafeLastLine()
 {
@@ -577,14 +780,12 @@ bool Game::CheckUnsafeLastLine()
         return false;
     }
 
-    // 危険な一列なので全氷を崩す
     ice.RemoveAllTiles();
 
     ice.ResolveCollapse(penguins);
 
     effect.Trigger();
 
-    // ペンギン落下によるゲームオーバー判定
     CheckGameOver();
 
     return true;

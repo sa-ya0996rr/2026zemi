@@ -20,7 +20,7 @@ public:
 
     void DrawChanceChoice();
     void DrawChanceMiss();
-    void DrawGameOver(int winner);
+    void DrawGameOver(int winner, int mode);
 
     void DrawBackground();
     void DrawPanel(int x1, int y1, int x2, int y2, int alpha);

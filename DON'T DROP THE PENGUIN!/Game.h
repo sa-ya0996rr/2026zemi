@@ -16,6 +16,7 @@ enum GameScene
     SCENE_TITLE,
     SCENE_MODE,
     SCENE_PLAY,
+    SCENE_PAUSE,
     SCENE_CHANCE_CHOICE,
     SCENE_CHANCE_MISS,
     SCENE_GAMEOVER
@@ -38,6 +39,7 @@ private:
     int cpuDifficulty;
     int currentPlayer;
     int menuSelect;
+    int pauseMenuSelect;
     int winner;
     int turn;
 
@@ -51,6 +53,7 @@ private:
     int previousDown;
     int previousSpace;
     int previousMouse;
+    int previousP;
 
     int mouseX;
     int mouseY;
@@ -72,6 +75,7 @@ private:
     void HandleTitle();
     void HandleMode();
     void HandlePlay();
+    void HandlePause();
 
     void HandleChargeResult(int power, bool perfect);
     void HandleChanceResult(int gauge);

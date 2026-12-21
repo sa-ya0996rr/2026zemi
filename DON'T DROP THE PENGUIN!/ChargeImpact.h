@@ -15,9 +15,17 @@ public:
     int GetGauge() const;
     int GetSpeed() const;
 
+    // ポーズ関連
+    void Pause();
+    void Resume();
+    void Cancel();
+
 private:
     bool running;
     bool fastMode;
+    bool paused;
+
     int startTime;
+    int pauseStartTime;
     int speed;
 };

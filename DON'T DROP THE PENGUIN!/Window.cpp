@@ -210,42 +210,16 @@ void Window::DrawPlay(
 {
     DrawPanel(0, 720, 1000, 790, 190);
 
-    // ターン表示（左側）
-    DrawString(
-        30, 740,
-        current == 0
-        ? _T("PLAYER 1 TURN")
-        : (mode == 0
-            ? _T("PLAYER 2 TURN")
-            : _T("CPU TURN")),
-        GetColor(240, 250, 255)
-    );
-
-    // P1のターン
+    // ターン表示
     if (current == 0)
     {
-        // P1がチケットを持っているときだけ表示
-        if (players[0].HasTicket())
-        {
-            DrawString(
-                650, 740,
-                _T("P1 TICKET: YES"),
-                GetColor(240, 250, 255)
-            );
-        }
+        // Player 1のターン
+        DrawString(30, 740, _T("Player1 Turn"), GetColor(255, 255, 255));
     }
-    // P2 / CPUのターン
     else
     {
-        // P2がチケットを持っているときだけ表示
-        if (players[1].HasTicket())
-        {
-            DrawString(
-                650, 740,
-                _T("P2 TICKET: YES"),
-                GetColor(240, 250, 255)
-            );
-        }
+        // Player 2のターン
+        DrawString(780, 740, _T("Player2 Turn"), GetColor(255, 255, 255));
     }
 
     // チャージインパクト
@@ -395,7 +369,7 @@ void Window::DrawChanceChoice()
 }
 
 // ゲームオーバー
-void Window::DrawGameOver(int winner)
+void Window::DrawGameOver(int winner, int mode) 
 {
     DrawBackground();
 
@@ -409,8 +383,29 @@ void Window::DrawGameOver(int winner)
             GetColor(255, 255, 255)
         );
     }
+    else if (mode == 1)
+    {
+        // CPU戦
+        if (winner == 0)
+        {
+            Center(
+                320,
+                _T("LOSS"),
+                GetColor(255, 80, 80)
+            );
+        }
+        else
+        {
+            Center(
+                320,
+                _T("WIN"),
+                GetColor(255, 220, 0)
+            );
+        }
+    }
     else if (winner == 0)
     {
+        // 2 PLAYER：Player 1勝利
         Center(
             320,
             _T("PLAYER 1 WINS!"),
@@ -419,9 +414,10 @@ void Window::DrawGameOver(int winner)
     }
     else
     {
+        // 2 PLAYER：Player 2勝利
         Center(
             320,
-            _T("PLAYER 2 / CPU WINS!"),
+            _T("PLAYER 2 WINS!"),
             GetColor(255, 255, 255)
         );
     }
