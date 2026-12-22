@@ -23,6 +23,7 @@ class Ice
 {
 public:
     Ice();
+    ~Ice();
 
     void Init();
     void Draw(int selectedIndex = -1);
@@ -62,6 +63,8 @@ private:
 
     int iceWhiteCrackedHandle;
     int iceBlueCrackedHandle;
+
+    int pedestalHandle;
 
     bool HasStablePath(int index) const;
 

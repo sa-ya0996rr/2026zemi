@@ -410,7 +410,7 @@ int ChargeImpact::GetGauge() const
     // 後半1000からはゲージが減少する
     return (phase < 1000)
         ? phase
-        : 1000 - phase;
+        : 2000 - phase;
 }
 
 // 実際のゲージ値を取得して停止する
@@ -428,7 +428,7 @@ int ChargeImpact::StopGauge()
         : GetNowCount();
 
     // 現在までの経過時間を計算する
-    int elapsed = (GetNowCount() - startTime) * speed;
+    int elapsed = (currentTime - startTime) * speed;
 
     // ゲージの繰り返し周期を計算する
     int phase = elapsed % 2000;
@@ -437,7 +437,7 @@ int ChargeImpact::StopGauge()
     // 0から1000まで増加し、その後0まで減少する
     int gauge = (phase < 1000)
         ? phase
-        : 1000 - phase;
+        : 2000 - phase;
 
     // ゲージの動作を停止する
     running = false;
@@ -450,28 +450,23 @@ int ChargeImpact::StopGauge()
 // 通常氷用：ゲージの値に応じて4段階のダメージを返す
 int ChargeImpact::Stop()
 {
-    // ゲージを停止し、その時点の値を取得する
     int gauge = StopGauge();
 
-    // ゲージが900以上の場合、最大ダメージ100
-    if (gauge >= 900)
+    if (gauge >= 980)
     {
         return 100;
     }
 
-    // ゲージが700以上の場合、ダメージ75
     if (gauge >= 700)
     {
         return 75;
     }
 
-    // ゲージが450以上の場合、ダメージ50
     if (gauge >= 450)
     {
         return 50;
     }
 
-    // ゲージが450未満の場合、ダメージ20
     return 20;
 }
 

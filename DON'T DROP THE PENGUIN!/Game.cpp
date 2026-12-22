@@ -775,18 +775,5 @@ void Game::Draw()
 // ŠëŒ¯‚ÈÅŒã‚Ìˆê—ñ‚ğ”»’è
 bool Game::CheckUnsafeLastLine()
 {
-    if (!ice.IsUnsafeLastLine())
-    {
-        return false;
-    }
-
-    ice.RemoveAllTiles();
-
-    ice.ResolveCollapse(penguins);
-
-    effect.Trigger();
-
-    CheckGameOver();
-
-    return true;
+    return false;
 }

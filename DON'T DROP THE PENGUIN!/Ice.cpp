@@ -6,15 +6,15 @@
 #include <tchar.h>
 
 // 氷画像の描画サイズ
-const int ICE_IMAGE_SIZE = 84;
+const int ICE_IMAGE_SIZE = 100;  // 数字を小さくすると氷が小さくなる
 
 // 盤面の中央位置
-const int ICE_CENTER_X = 500;
-const int ICE_CENTER_Y = 400;
+const int ICE_CENTER_X = 515;   // 盤面全体の左右位置、数字を小さくすると左に
+const int ICE_CENTER_Y = 393;   // 盤面全体の上下位置、数字を小さくすると上に
 
 // 横方向・縦方向の配置間隔
-const int ICE_SPACE_X = 63;
-const int ICE_SPACE_Y = 63;
+const int ICE_SPACE_X = 70; // 氷同士の横の間隔、数字を小さくすると氷同士が重なる
+const int ICE_SPACE_Y = 80; // 氷同士の縦の間隔、数字を小さくすると氷同士が重なる
 
 // 左から縦一列の氷の個数
 // 1・4・5・6・5・6・5・4・1
@@ -30,7 +30,7 @@ const int COLUMN_STARTS[BOARD_COLS] =
 };
 
 // 隣接判定の縦方向の許容値
-const int NEIGHBOR_Y_LIMIT = 32;
+const int NEIGHBOR_Y_LIMIT = 41;
 
 
 // コンストラクタ
@@ -38,7 +38,8 @@ Ice::Ice()
     : iceWhiteHandle(-1),
     iceBlueHandle(-1),
     iceWhiteCrackedHandle(-1),
-    iceBlueCrackedHandle(-1)
+    iceBlueCrackedHandle(-1),
+    pedestalHandle(-1)
 {
     for (int i = 0; i < TILE_COUNT; i++)
     {
@@ -51,10 +52,26 @@ Ice::Ice()
     }
 }
 
+// デストラクタ
+Ice::~Ice()
+{
+    if (pedestalHandle != -1)
+    {
+        DeleteGraph(pedestalHandle);
+        pedestalHandle = -1;
+    }
+}
 
 // 初期化
 void Ice::Init()
 {
+    // 台座画像の読み込み
+    if (pedestalHandle == -1)
+    {
+        pedestalHandle =
+            LoadGraph(_T("images/ice_pedestal.png"));
+    }
+ 
     iceWhiteHandle =
         LoadGraph(_T("images/ice_white.png"));
 
@@ -85,6 +102,17 @@ void Ice::Draw(int selectedIndex)
 {
     static int sparkleHandle =
         LoadGraph(_T("images/chance_sparkle.png"));
+
+    // 台座を氷より後ろに描画
+    if (pedestalHandle != -1)
+    {
+        DrawExtendGraph(
+            110, 70,    // 左端のX座標、上端のY座標
+            890, 730,   // 右端のX座標、下端のY座標
+            pedestalHandle,
+            TRUE
+        );
+    }
 
     // 2回に分けて描画
     // 1回目：選択されていない氷
