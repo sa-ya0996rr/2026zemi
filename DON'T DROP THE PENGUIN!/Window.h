@@ -1,5 +1,6 @@
-
 #pragma once
+
+#include "DxLib.h"
 #include <tchar.h>
 #include "Player.h"
 #include "ChargeImpact.h"

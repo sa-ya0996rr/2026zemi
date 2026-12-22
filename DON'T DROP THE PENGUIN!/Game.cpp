@@ -266,12 +266,12 @@ void Game::HandleTitle()
             mode = 0;
             StartMatch();
         }
-        else if (menuSelect == 1)
+        /*else if (menuSelect == 1)
         {
             mode = 1;
             scene = SCENE_MODE;
             menuSelect = 0;
-        }
+        }*/
     }
 }
 

@@ -107,8 +107,8 @@ void Window::DrawTitle(int select)
 
     const TCHAR* options[] =
     {
-        _T("2 PLAYER"),
-        _T("CPU BATTLE"),
+        _T("ローカル対戦"),
+        _T("CPU対戦"),
     };
 
     for (int i = 0; i < 2; i++)
@@ -141,6 +141,21 @@ void Window::DrawTitle(int select)
             options[i],
             GetColor(240, 250, 255)
         );
+        
+        // CPU対戦には「調整中」を斜めに表示
+        if (i == 1)
+        {
+            DrawRotaString(
+                530, 500,
+                1.0, 1.0,
+                0.5, 0.5,
+                0.5,
+                GetColor(255, 100, 80),
+                GetColor(0, 0, 0),
+                -1,
+                _T("調整中")
+            );
+        }
     }
 }
 
@@ -390,7 +405,7 @@ void Window::DrawGameOver(int winner, int mode)
         {
             Center(
                 320,
-                _T("LOSS"),
+                _T("負け"),
                 GetColor(255, 80, 80)
             );
         }
@@ -398,7 +413,7 @@ void Window::DrawGameOver(int winner, int mode)
         {
             Center(
                 320,
-                _T("WIN"),
+                _T("勝利！"),
                 GetColor(255, 220, 0)
             );
         }
@@ -408,7 +423,7 @@ void Window::DrawGameOver(int winner, int mode)
         // 2 PLAYER：Player 1勝利
         Center(
             320,
-            _T("PLAYER 1 WINS!"),
+            _T("PLAYER１ の勝利!"),
             GetColor(255, 255, 255)
         );
     }
@@ -417,14 +432,14 @@ void Window::DrawGameOver(int winner, int mode)
         // 2 PLAYER：Player 2勝利
         Center(
             320,
-            _T("PLAYER 2 WINS!"),
+            _T("PLAYER２ の勝利!"),
             GetColor(255, 255, 255)
         );
     }
 
     Center(
         430,
-        _T("PRESS ENTER TO RETURN TO TITLE"),
+        _T("タイトルに戻るにはエンターを押してね"),
         GetColor(230, 245, 255)
     );
 }
